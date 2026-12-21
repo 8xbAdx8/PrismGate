@@ -1,0 +1,18 @@
+server:
+  reactive:
+    session:
+      cookie:
+        secure: true
+        http-only: true
+        same-site: strict
+spring:
+  datasource:
+    username: ${MYSQL_USERNAME}
+    password: ${MYSQL_PASSWORD}
+    url: ${MYSQL_URL}
+  data:
+    redis:
+      password: ${REDIS_PASSWORD}
+prismgate:
+  rate-limit:
+    fail-open: false

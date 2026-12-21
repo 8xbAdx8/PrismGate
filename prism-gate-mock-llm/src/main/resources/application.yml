@@ -1,0 +1,21 @@
+server:
+  port: ${SERVER_PORT:18081}
+
+spring:
+  application:
+    name: prism-gate-mock-llm
+
+mock-llm:
+  node-id: ${MOCK_LLM_NODE_ID:mock-llm-primary}
+  provider-name: ${MOCK_LLM_PROVIDER_NAME:Mock OpenAI Primary}
+  default-ttft-ms: ${MOCK_LLM_DEFAULT_TTFT_MS:80}
+  default-chunk-delay-ms: ${MOCK_LLM_DEFAULT_CHUNK_DELAY_MS:25}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always

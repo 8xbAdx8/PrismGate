@@ -1,0 +1,33 @@
+name: Verify PrismGate
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 3s
+          --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn -B test
+        env:
+          PRISM_TEST_REDIS_PORT: '6379'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: prism-gate-frontend/package-lock.json
+      - run: npm ci && npm test && npm run build
+        working-directory: prism-gate-frontend
+      - run: docker compose config --quiet && docker compose -f compose.prod.yml config --no-env-resolution --quiet

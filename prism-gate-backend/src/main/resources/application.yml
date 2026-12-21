@@ -1,0 +1,81 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: prism-gate-backend
+  main:
+    web-application-type: reactive
+  datasource:
+    url: ${MYSQL_URL:jdbc:mysql://localhost:13306/prism_gate?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true}
+    username: ${MYSQL_USERNAME:prismgate}
+    password: ${MYSQL_PASSWORD:prismgate_pass_2026}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      pool-name: PrismGate-HikariCP
+      minimum-idle: 4
+      maximum-pool-size: 20
+      connection-timeout: 5000
+      idle-timeout: 300000
+      max-lifetime: 1200000
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
+
+prismgate:
+  cache:
+    refresh-interval-seconds: 30
+    tenant-max-size: 2000
+    route-max-size: 1000
+    provider-max-size: 500
+    policy-max-size: 2000
+    ttl-seconds: 120
+  upstream:
+    pool-name: prismgate-upstream-pool
+    max-connections: 500
+    pending-acquire-max-count: 1000
+    pending-acquire-timeout-ms: 5000
+    max-idle-time-seconds: 30
+    max-life-time-seconds: 120
+    default-connect-timeout-ms: 3000
+    default-response-timeout-ms: 60000
+    max-in-memory-size-bytes: 4194304
+  audit:
+    queue-capacity: 10000
+    batch-size: 100
+    flush-interval-ms: 1000
+    shutdown-drain-timeout-ms: 5000
+  rate-limit:
+    enabled: true
+    fail-open: true
+    redis-timeout-ms: 1500
+  circuit-breaker:
+    window-seconds: 30
+    min-requests: 5
+    failure-rate-threshold: 0.5
+    consecutive-failure-threshold: 3
+    open-duration-ms: 15000
+  guardrail:
+    pii-redaction-enabled: true
+    keyword-block-enabled: true
+  pubsub:
+    enabled: true
+    config-reload-channel: prism:config:reload
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: never
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+logging:
+  level:
+    com.prismgate.gateway: INFO

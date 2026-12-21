@@ -1,0 +1,171 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: prism-gate-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-prismgate_root_2026}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-prism_gate}
+      MYSQL_USER: ${MYSQL_USER:-prismgate}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-prismgate_pass_2026}
+      TZ: Asia/Shanghai
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:-13306}:3306"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+      - --max_connections=300
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./deploy/mysql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./deploy/mysql/usage_ledger.sql:/docker-entrypoint-initdb.d/02-ledger.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - prism-gate-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: prism-gate-redis
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - allkeys-lru
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - prism-gate-net
+
+  mock-llm-primary:
+    image: prism-gate-mock-llm:latest
+    build:
+      context: ./prism-gate-mock-llm
+      dockerfile: Dockerfile
+    container_name: prism-gate-mock-llm-primary
+    restart: unless-stopped
+    environment:
+      SERVER_PORT: 9001
+      MOCK_LLM_NODE_ID: mock-llm-primary
+      MOCK_LLM_PROVIDER_NAME: Mock OpenAI Primary
+      MOCK_LLM_DEFAULT_TTFT_MS: ${MOCK_PRIMARY_TTFT_MS:-30}
+      MOCK_LLM_DEFAULT_CHUNK_DELAY_MS: ${MOCK_PRIMARY_CHUNK_DELAY_MS:-10}
+      JAVA_OPTS: "-Xms128m -Xmx256m -Dfile.encoding=UTF-8"
+    ports:
+      - "127.0.0.1:${MOCK_PRIMARY_PORT:-9001}:9001"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9001/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    networks:
+      - prism-gate-net
+
+  mock-llm-backup:
+    image: prism-gate-mock-llm:latest
+    container_name: prism-gate-mock-llm-backup
+    restart: unless-stopped
+    depends_on:
+      mock-llm-primary:
+        condition: service_started
+    environment:
+      SERVER_PORT: 9002
+      MOCK_LLM_NODE_ID: mock-llm-backup
+      MOCK_LLM_PROVIDER_NAME: Mock OpenAI Backup
+      MOCK_LLM_DEFAULT_TTFT_MS: ${MOCK_BACKUP_TTFT_MS:-50}
+      MOCK_LLM_DEFAULT_CHUNK_DELAY_MS: ${MOCK_BACKUP_CHUNK_DELAY_MS:-15}
+      JAVA_OPTS: "-Xms128m -Xmx256m -Dfile.encoding=UTF-8"
+    ports:
+      - "127.0.0.1:${MOCK_BACKUP_PORT:-9002}:9002"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9002/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    networks:
+      - prism-gate-net
+
+  prism-gate-backend:
+    image: prism-gate-backend:latest
+    build:
+      context: ./prism-gate-backend
+      dockerfile: Dockerfile
+    container_name: prism-gate-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mock-llm-primary:
+        condition: service_healthy
+      mock-llm-backup:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8080
+      SPRING_PROFILES_ACTIVE: demo
+      PRISM_ADMIN_TOKEN: ${PRISM_ADMIN_TOKEN:-local-demo-admin}
+      MYSQL_URL: "jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-prism_gate}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true"
+      MYSQL_USERNAME: ${MYSQL_USER:-prismgate}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-prismgate_pass_2026}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      JAVA_OPTS: "${BACKEND_JAVA_OPTS:--Xms256m -Xmx512m -XX:+UseG1GC -XX:MaxGCPauseMillis=100 -Dfile.encoding=UTF-8}"
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 25s
+    networks:
+      - prism-gate-net
+
+  prism-gate-frontend:
+    image: prism-gate-frontend:latest
+    build:
+      context: ./prism-gate-frontend
+      dockerfile: Dockerfile
+    container_name: prism-gate-frontend
+    restart: unless-stopped
+    depends_on:
+      prism-gate-backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80/ > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    networks:
+      - prism-gate-net
+
+volumes:
+  mysql_data:
+  redis_data:
+
+networks:
+  prism-gate-net:
+    name: prism-gate-net
+    driver: bridge

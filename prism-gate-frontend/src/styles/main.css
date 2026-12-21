@@ -1,0 +1,169 @@
+:root {
+  --pg-sidebar-bg: #0b1220;
+  --pg-sidebar-surface: #131d31;
+  --pg-sidebar-border: rgba(148, 163, 184, 0.14);
+  --pg-sidebar-text: #94a3b8;
+  --pg-sidebar-text-active: #f8fafc;
+  --pg-accent: #2563eb;
+  --pg-accent-soft: rgba(37, 99, 235, 0.12);
+  --pg-canvas-bg: #f1f5f9;
+  --pg-card-bg: #ffffff;
+  --pg-border: #e2e8f0;
+  --pg-text-primary: #0f172a;
+  --pg-text-secondary: #475569;
+  --pg-text-muted: #64748b;
+  --pg-success: #10b981;
+  --pg-warning: #f59e0b;
+  --pg-danger: #ef4444;
+  --pg-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background-color: var(--pg-canvas-bg);
+  color: var(--pg-text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 等宽数字与标识符规范：所有延迟、QPS、Token、TraceId 强制 tabular-nums */
+.mono-num,
+.tabular-nums {
+  font-family: var(--pg-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* 通用卡片容器 */
+.pg-card {
+  background: var(--pg-card-bg);
+  border: 1px solid var(--pg-border);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.pg-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.pg-card-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pg-text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pg-card-body {
+  padding: 16px 18px;
+}
+
+.pg-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.pg-page-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--pg-text-primary);
+  letter-spacing: -0.02em;
+}
+
+.pg-page-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--pg-text-muted);
+}
+
+/* 状态指示灯与脉冲动效 */
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.status-dot.green {
+  background-color: var(--pg-success);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+}
+
+.status-dot.amber {
+  background-color: var(--pg-warning);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22);
+}
+
+.status-dot.red {
+  background-color: var(--pg-danger);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.22);
+}
+
+.status-dot.pulse {
+  animation: pg-pulse 2s infinite;
+}
+
+@keyframes pg-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(16, 185, 129, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+/* 高密度表格优化 */
+.el-table {
+  --el-table-header-bg-color: #f8fafc;
+  --el-table-header-text-color: #475569;
+  --el-table-border-color: #eef2f6;
+  font-size: 13px;
+}
+
+.el-table th.el-table__cell {
+  font-weight: 600;
+}
+
+/* 精致滚动条 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+:focus-visible { outline: 2px solid #3478db; outline-offset: 3px }
+.el-dialog, .el-drawer { max-width: 96vw }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important }
+}

@@ -1,0 +1,21 @@
+# Expects provisioned MySQL / Redis and a TLS terminator on the host.
+services:
+  prism-gate-backend:
+    build: ./prism-gate-backend
+    restart: unless-stopped
+    env_file: .env.prod
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: 8080
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      retries: 8
+  prism-gate-frontend:
+    build: ./prism-gate-frontend
+    restart: unless-stopped
+    depends_on:
+      prism-gate-backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:80"

@@ -1,0 +1,30 @@
+# Maven / Java
+target/
+*.jar
+*.war
+*.ear
+*.log
+hs_err_pid*
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Node / Frontend
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local env
+.env
+
+# OS
+.DS_Store
+Thumbs.db
+
+.env.prod
+.env.local
